@@ -124,7 +124,7 @@ with st.sidebar:
                "or other private information.")
 
 # -------------------- API configuration --------------------
-api_key = get_secret("key_SAWOULL4CdImOwqm")
+api_key = get_secret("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")
 model_name = get_secret("OPENAI_MODEL", "gpt-4.1-mini")
 
 if not api_key:
