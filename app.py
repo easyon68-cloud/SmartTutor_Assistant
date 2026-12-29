@@ -208,11 +208,11 @@ api_messages = [
     {
         "role": "system",
         "content": build_system_message(
-            class_name,
-            subject,
-            mode,
-            language,
-            curriculum
+            Grade: {class_name}
+            Subject: {subject}
+            Learning mode: {mode}
+            Preferred response language: {language}
+            Curriculum context: {curriculum}
         )
     }
 ]
