@@ -150,7 +150,11 @@ if not api_key:
     )
     st.stop()
 
-client = OpenAI(api_key=api_key)
+client = OpenAI(
+    api_key=api_key,
+    timeout=30.0,
+    max_retries=2
+)
 
 # -------------------- Chat state --------------------
 if "messages" not in st.session_state:
@@ -199,30 +203,57 @@ if user_prompt:
     )
 
     with st.chat_message("assistant"):
-        with st.spinner("Your tutor is preparing an explanation..."):
-            try:
-                response = client.chat.completions.create(
-                    model=model_name,
-                    messages=api_messages,
-                    temperature=0.4,
-                    max_tokens=1200,
-                )
-                answer = response.choices[0].message.content or (
-                    "I could not prepare an answer. Please try again."
-                )
-                st.markdown(answer)
-                st.session_state.messages.append(
-                    {"role": "assistant", "content": answer}
-                )
-            except Exception as exc:
-                # Avoid exposing API keys or raw internal details to public visitors.
-                st.error(
-                    "Sorry, the AI service could not answer right now. "
-                    "Please try again later. If the problem continues, contact "
-                    "the app administrator."
-                )
-                st.session_state.messages.pop()
-                print(f"OpenAI API error: {type(exc).__name__}: {exc}")
+    with st.spinner("Your tutor is preparing an explanation..."):
+
+        try:
+            response = client.chat.completions.create(
+                model=model_name,
+                messages=api_messages,
+                temperature=0.4,
+                max_completion_tokens=1200,
+            )
+
+            answer = response.choices[0].message.content
+
+            if not answer:
+                answer = "I could not prepare an answer. Please try again."
+
+            st.markdown(answer)
+
+            st.session_state.messages.append({
+                "role": "assistant",
+                "content": answer
+            })
+
+        except AuthenticationError:
+            st.error("API authentication failed. Please check the API key.")
+
+        except PermissionDeniedError:
+            st.error("API access denied. Check your project and model permissions.")
+
+        except RateLimitError:
+            st.error("API rate limit or quota issue. Please check your API usage and billing.")
+
+        except APITimeoutError:
+            st.error("The AI service timed out. Please try again.")
+
+        except APIConnectionError:
+            st.error("Could not connect to the AI service. Check connectivity.")
+
+        except APIStatusError as exc:
+            st.error(f"AI service returned an HTTP error: {exc.status_code}")
+            logging.exception("OpenAI API status error")
+
+        except Exception:
+            st.error("Unexpected AI service error. Please contact the administrator.")
+            logging.exception("Unexpected chatbot error")
+
+        finally:
+            if not st.session_state.messages or (
+                st.session_state.messages[-1]["role"] == "user"
+            ):
+                if st.session_state.messages:
+                    st.session_state.messages.pop()
 
 st.divider()
 st.markdown(
