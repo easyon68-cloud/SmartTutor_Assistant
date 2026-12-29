@@ -2,7 +2,17 @@ import os
 from pathlib import Path
 
 import streamlit as st
-from openai import OpenAI
+import logging
+
+from openai import (
+    OpenAI,
+    APIConnectionError,
+    APITimeoutError,
+    AuthenticationError,
+    PermissionDeniedError,
+    RateLimitError,
+    APIStatusError,
+)
 
 # -------------------- Page setup --------------------
 st.set_page_config(
