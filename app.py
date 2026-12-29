@@ -202,7 +202,7 @@ if user_prompt:
         for item in recent_messages
     )
 
-    with st.chat_message("assistant"):
+with st.chat_message("assistant"):
     with st.spinner("Your tutor is preparing an explanation..."):
 
         try:
