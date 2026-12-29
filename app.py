@@ -2,17 +2,7 @@ import os
 from pathlib import Path
 
 import streamlit as st
-import logging
-
-from openai import (
-    OpenAI,
-    APIConnectionError,
-    APITimeoutError,
-    AuthenticationError,
-    PermissionDeniedError,
-    RateLimitError,
-    APIStatusError,
-)
+from openai import OpenAI
 
 # -------------------- Page setup --------------------
 st.set_page_config(
@@ -153,7 +143,7 @@ if not api_key:
 client = OpenAI(
     api_key=api_key,
     timeout=30.0,
-    max_retries=2
+    max_retries=2,
 )
 
 # -------------------- Chat state --------------------
@@ -202,54 +192,31 @@ if user_prompt:
         for item in recent_messages
     )
 
-
-# Prepare messages for the OpenAI API
-api_messages = [
-    {
-        "role": "system",
-        "content": build_system_message(
-            Grade: {class_name}
-            Subject: {subject}
-            Learning mode: {mode}
-            Preferred response language: {language}
-            Curriculum context: {curriculum}
-        )
-    }
-]
-
-# Include recent conversation history
-api_messages.extend(st.session_state.messages[-12:])
-
-# Send the request to OpenAI
-with st.chat_message("assistant"):
-    with st.spinner("Your tutor is preparing an explanation..."):
-        try:
-            response = client.chat.completions.create(
-                model=model_name,
-                messages=api_messages,
-                temperature=0.4,
-                max_completion_tokens=1200,
-            )
-
-            answer = response.choices[0].message.content or (
-                "I could not prepare an answer. Please try again."
-            )
-
-            st.markdown(answer)
-
-            st.session_state.messages.append(
-                {"role": "assistant", "content": answer}
-            )
-
-        except Exception as exc:
-            st.error(
-                "Sorry, the AI service could not answer right now. "
-                "Please try again later. Contact the app administrator."
-            )
-
-            st.session_state.messages.pop()
-            print(f"OpenAI API error: {type(exc).__name__}: {exc}")
-
+    with st.chat_message("assistant"):
+        with st.spinner("Your tutor is preparing an explanation..."):
+            try:
+                response = client.chat.completions.create(
+                    model=model_name,
+                    messages=api_messages,
+                    temperature=0.4,
+                    max_completion_tokens=1200,
+                )
+                answer = response.choices[0].message.content or (
+                    "I could not prepare an answer. Please try again."
+                )
+                st.markdown(answer)
+                st.session_state.messages.append(
+                    {"role": "assistant", "content": answer}
+                )
+            except Exception as exc:
+                # Avoid exposing API keys or raw internal details to public visitors.
+                st.error(
+                    "Sorry, the AI service could not answer right now. "
+                    "Please try again later. If the problem continues, contact "
+                    "the app administrator."
+                )
+                st.session_state.messages.pop()
+                print(f"OpenAI API error: {type(exc).__name__}: {exc}")
 
 st.divider()
 st.markdown(
