@@ -202,9 +202,27 @@ if user_prompt:
         for item in recent_messages
     )
 
+
+# Prepare messages for the OpenAI API
+api_messages = [
+    {
+        "role": "system",
+        "content": build_system_message(
+            class_name,
+            subject,
+            mode,
+            language,
+            curriculum
+        )
+    }
+]
+
+# Include recent conversation history
+api_messages.extend(st.session_state.messages[-12:])
+
+# Send the request to OpenAI
 with st.chat_message("assistant"):
     with st.spinner("Your tutor is preparing an explanation..."):
-
         try:
             response = client.chat.completions.create(
                 model=model_name,
@@ -213,47 +231,25 @@ with st.chat_message("assistant"):
                 max_completion_tokens=1200,
             )
 
-            answer = response.choices[0].message.content
-
-            if not answer:
-                answer = "I could not prepare an answer. Please try again."
+            answer = response.choices[0].message.content or (
+                "I could not prepare an answer. Please try again."
+            )
 
             st.markdown(answer)
 
-            st.session_state.messages.append({
-                "role": "assistant",
-                "content": answer
-            })
+            st.session_state.messages.append(
+                {"role": "assistant", "content": answer}
+            )
 
-        except AuthenticationError:
-            st.error("API authentication failed. Please check the API key.")
+        except Exception as exc:
+            st.error(
+                "Sorry, the AI service could not answer right now. "
+                "Please try again later. Contact the app administrator."
+            )
 
-        except PermissionDeniedError:
-            st.error("API access denied. Check your project and model permissions.")
+            st.session_state.messages.pop()
+            print(f"OpenAI API error: {type(exc).__name__}: {exc}")
 
-        except RateLimitError:
-            st.error("API rate limit or quota issue. Please check your API usage and billing.")
-
-        except APITimeoutError:
-            st.error("The AI service timed out. Please try again.")
-
-        except APIConnectionError:
-            st.error("Could not connect to the AI service. Check connectivity.")
-
-        except APIStatusError as exc:
-            st.error(f"AI service returned an HTTP error: {exc.status_code}")
-            logging.exception("OpenAI API status error")
-
-        except Exception:
-            st.error("Unexpected AI service error. Please contact the administrator.")
-            logging.exception("Unexpected chatbot error")
-
-        finally:
-            if not st.session_state.messages or (
-                st.session_state.messages[-1]["role"] == "user"
-            ):
-                if st.session_state.messages:
-                    st.session_state.messages.pop()
 
 st.divider()
 st.markdown(
