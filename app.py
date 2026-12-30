@@ -125,7 +125,7 @@ with st.sidebar:
 
 # -------------------- API configuration --------------------
 api_key = get_secret("OPENAI_API_KEY")
-model_name = get_secret("OPENAI_MODEL", "gpt-4.1-mini")
+model_name = get_secret("OPENAI_MODEL", "gpt-6-luna")
 
 if not api_key:
     st.warning(
@@ -135,7 +135,7 @@ if not api_key:
     st.info(
         "For local testing, create `.streamlit/secrets.toml` and add:\n\n"
         '`OPENAI_API_KEY = "your_api_key_here"`\n'
-        '`OPENAI_MODEL = "gpt-4.1-mini"`\n\n'
+        '`OPENAI_MODEL = "gpt-6-luna"`\n\n'
         "Never upload this secrets file to GitHub."
     )
     st.stop()
@@ -198,8 +198,8 @@ if user_prompt:
                 response = client.chat.completions.create(
                     model=model_name,
                     messages=api_messages,
-                    temperature=0.4,
-                    max_completion_tokens=1200,
+                    reasoning_effort="low",
+                    max_completion_tokens=4000,
                 )
                 answer = response.choices[0].message.content or (
                     "I could not prepare an answer. Please try again."
@@ -209,14 +209,21 @@ if user_prompt:
                     {"role": "assistant", "content": answer}
                 )
             except Exception as exc:
-                # Avoid exposing API keys or raw internal details to public visitors.
-                st.error(
-                    "Sorry, the AI service could not answer right now. "
-                    "Please try again later. If the problem continues, contact "
-                    "the app administrator."
-                )
+                # Show a safe reason (no API key or raw details) to help fix problems.
+                status = getattr(exc, "status_code", None)
+                code = getattr(exc, "code", None)
+                reasons = {
+                    400: "The request was rejected. Check the model settings.",
+                    401: "The API key is wrong. Check OPENAI_API_KEY in Secrets.",
+                    403: "This API key is not allowed to make this request.",
+                    404: "Model not found. Check OPENAI_MODEL in Secrets.",
+                    429: "Rate limit or no credit left. Check OpenAI billing.",
+                }
+                reason = reasons.get(status, "Could not reach the AI service.")
+                st.error(f"Sorry, the AI service could not answer. {reason}")
+                st.caption(f"Error: {type(exc).__name__} | status: {status} | code: {code}")
                 st.session_state.messages.pop()
-                print(f"OpenAI API error: {type(exc).__name__}: {exc}")
+                print(f"OpenAI API error: {type(exc).__name__}: {exc}", flush=True)
 
 st.divider()
 st.markdown(
