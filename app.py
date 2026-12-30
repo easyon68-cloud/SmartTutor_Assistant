@@ -124,24 +124,25 @@ with st.sidebar:
                "or other private information.")
 
 # -------------------- API configuration --------------------
-api_key = get_secret("OPENAI_API_KEY")
-model_name = get_secret("OPENAI_MODEL", "gpt-6-luna")
+api_key = get_secret("GROQ_API_KEY")
+model_name = get_secret("GROQ_MODEL", "openai/gpt-oss-20b")
 
 if not api_key:
     st.warning(
         "The AI service is not configured yet. The app owner must add "
-        "`OPENAI_API_KEY` in Streamlit Secrets before students can chat."
+        "`GROQ_API_KEY` in Streamlit Secrets before students can chat."
     )
     st.info(
         "For local testing, create `.streamlit/secrets.toml` and add:\n\n"
-        '`OPENAI_API_KEY = "your_api_key_here"`\n'
-        '`OPENAI_MODEL = "gpt-6-luna"`\n\n'
+        '`GROQ_API_KEY = "your_groq_key_here"`\n'
+        '`GROQ_MODEL = "openai/gpt-oss-20b"`\n\n'
         "Never upload this secrets file to GitHub."
     )
     st.stop()
 
 client = OpenAI(
     api_key=api_key,
+    base_url="https://api.groq.com/openai/v1",
     timeout=30.0,
     max_retries=2,
 )
@@ -199,7 +200,7 @@ if user_prompt:
                     model=model_name,
                     messages=api_messages,
                     reasoning_effort="low",
-                    max_completion_tokens=4000,
+                    max_completion_tokens=2000,
                 )
                 answer = response.choices[0].message.content or (
                     "I could not prepare an answer. Please try again."
@@ -214,16 +215,16 @@ if user_prompt:
                 code = getattr(exc, "code", None)
                 reasons = {
                     400: "The request was rejected. Check the model settings.",
-                    401: "The API key is wrong. Check OPENAI_API_KEY in Secrets.",
+                    401: "The API key is wrong. Check GROQ_API_KEY in Secrets.",
                     403: "This API key is not allowed to make this request.",
-                    404: "Model not found. Check OPENAI_MODEL in Secrets.",
-                    429: "Rate limit or no credit left. Check OpenAI billing.",
+                    404: "Model not found. Check GROQ_MODEL in Secrets.",
+                    429: "Rate limit or no credit left. Wait and try again (free plan limit).",
                 }
                 reason = reasons.get(status, "Could not reach the AI service.")
                 st.error(f"Sorry, the AI service could not answer. {reason}")
                 st.caption(f"Error: {type(exc).__name__} | status: {status} | code: {code}")
                 st.session_state.messages.pop()
-                print(f"OpenAI API error: {type(exc).__name__}: {exc}", flush=True)
+                print(f"Groq API error: {type(exc).__name__}: {exc}", flush=True)
 
 st.divider()
 st.markdown(
