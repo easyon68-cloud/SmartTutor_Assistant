@@ -6,7 +6,7 @@ from openai import OpenAI
 
 # -------------------- Page setup --------------------
 st.set_page_config(
-    page_title="NCERT AI Tutor",
+    page_title="Smart Study AI Tutor",
     page_icon="📚",
     layout="wide",
     initial_sidebar_state="expanded",
